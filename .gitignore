@@ -1,8 +1,5 @@
-*.iml
-.gradle/
-.idea/
-local.properties
+node_modules
+dist
+.env
 .DS_Store
-/build/
-/app/build/
-google-services.json
+*.log
