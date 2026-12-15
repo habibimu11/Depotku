@@ -83,3 +83,13 @@ Semua file aplikasi sengaja diletakkan langsung pada root repository agar mudah 
 ## Harga awal
 - Air isi ulang: Rp7.000 per galon.
 - Galon baru: Rp35.000 (tersedia sebagai produk demo).
+
+
+## Mode pembeli dan admin
+- Saat aplikasi dibuka, pengunjung langsung melihat katalog produk saja.
+- Pengunjung tidak melihat dashboard, data pelanggan, transaksi, tombol input pesanan, atau tombol tambah/edit produk.
+- Tombol **Akses Admin** meminta password `Admin123`. Setelah benar, menu pengelolaan depot dibuka.
+- Tombol ikon bulan/matahari di bagian atas mengganti mode siang dan malam. Pilihan tema tersimpan di browser.
+- Kategori produk: Air Minum, Makanan, Minuman, Aksesoris Galon, dan Lainnya.
+
+**Catatan keamanan:** password `Admin123` pada versi ini adalah kunci tampilan di sisi browser (front-end), bukan autentikasi server yang aman; orang yang memahami kode aplikasi dapat melewatinya. Jangan gunakan sebagai satu-satunya pengamanan untuk data dan transaksi produksi. Untuk penggunaan online, aktifkan Supabase Authentication + Row Level Security dan batasi perubahan data di server. Password ini membuka antarmuka admin, tetapi bukan pengganti login Supabase untuk operasi tulis database. Upload foto di Supabase Storage juga tetap memerlukan sesi akun staf yang sah.

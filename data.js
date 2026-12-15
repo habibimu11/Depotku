@@ -3,10 +3,12 @@ import { supabase, isSupabaseConfigured } from './supabase.js';
 const demoKey = 'depotku-haradin-demo-v1';
 const seed = {
   products: [
-    { id:'p1', name:'Air Isi Ulang', description:'Air minum isi ulang per galon', unit:'galon', price:7000, stock:100, active:true },
-    { id:'p4', name:'Galon Baru', description:'Galon baru siap pakai', unit:'pcs', price:35000, stock:20, active:true },
-    { id:'p2', name:'Air Mineral Botol 600 ml', description:'Botol 600 ml', unit:'botol', price:3000, stock:48, active:true },
-    { id:'p3', name:'Tutup Galon', description:'Tutup galon sekali pakai', unit:'pcs', price:500, stock:200, active:true }
+    { id:'p1', name:'Air Isi Ulang', description:'Air minum isi ulang per galon', category:'Air Minum', unit:'galon', price:7000, stock:100, active:true },
+    { id:'p4', name:'Galon Baru', description:'Galon baru siap pakai', category:'Aksesoris Galon', unit:'pcs', price:35000, stock:20, active:true },
+    { id:'p2', name:'Air Mineral Botol 600 ml', description:'Botol 600 ml', category:'Air Minum', unit:'botol', price:3000, stock:48, active:true },
+    { id:'p3', name:'Tutup Galon', description:'Tutup galon sekali pakai', category:'Aksesoris Galon', unit:'pcs', price:500, stock:200, active:true },
+    { id:'p5', name:'Keripik Singkong', description:'Camilan renyah untuk teman santai', category:'Makanan', unit:'bungkus', price:10000, stock:25, active:true },
+    { id:'p6', name:'Roti Cokelat', description:'Roti isi cokelat', category:'Makanan', unit:'pcs', price:8000, stock:18, active:true }
   ],
   orders: [
     { id:'o1', order_code:'DK-DEMO-001', customer_name:'Budi Santoso', customer_phone:'081234567890', customer_address:'Jl. Melati', fulfillment:'delivery', notes:'Antar sore', status:'Selesai', payment_method:'Tunai', payment_status:'Lunas', source:'admin', subtotal:14000, total:14000, created_at:new Date(Date.now()-86400000).toISOString(), items:[{product_name:'Air Isi Ulang',quantity:2,unit:'galon',price:7000,line_total:14000}] },
@@ -14,8 +16,16 @@ const seed = {
   ]
 };
 function loadDemo() {
-  try { const raw = localStorage.getItem(demoKey); return raw ? JSON.parse(raw) : structuredClone(seed); }
-  catch { return structuredClone(seed); }
+  try {
+    const raw=localStorage.getItem(demoKey);
+    if(!raw) return structuredClone(seed);
+    const saved=JSON.parse(raw);
+    saved.products=(saved.products||[]).map(p=>({...p,category:p.category||(p.unit==='galon'||p.unit==='botol'?'Air Minum':'Aksesoris Galon')}));
+    for(const starter of seed.products.filter(p=>p.category==='Makanan')){
+      if(!saved.products.some(p=>p.id===starter.id)) saved.products.push(starter);
+    }
+    return saved;
+  } catch { return structuredClone(seed); }
 }
 let demo = loadDemo();
 function saveDemo(){ localStorage.setItem(demoKey, JSON.stringify(demo)); }
@@ -43,7 +53,7 @@ export async function saveProduct(product){
     if(uploadError) throw uploadError;
     imageUrl=supabase.storage.from('product-images').getPublicUrl(safeName).data.publicUrl;
   }
-  const payload={name:product.name,description:product.description,unit:product.unit,price:Number(product.price),stock:Number(product.stock),active:product.active??true,image_url:imageUrl};
+  const payload={name:product.name,description:product.description,category:product.category||'Lainnya',unit:product.unit,price:Number(product.price),stock:Number(product.stock),active:product.active??true,image_url:imageUrl};
   const q=product.id?supabase.from('products').update(payload).eq('id',product.id):supabase.from('products').insert(payload);
   const {error}=await q; if(error) throw error;
 }

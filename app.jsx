@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Activity, ArrowDownRight, ArrowUpRight, BarChart3, Bell, Check, ChevronDown,
-  Clock3, Droplets, FileClock, Filter, Home, LogOut, Menu, Package, Plus, ImagePlus, ShoppingCart, Store,
+  Clock3, Droplets, FileClock, Filter, Home, LogOut, Menu, Package, Plus, ImagePlus, ShoppingCart, Store, Sun, Moon, Lock,
   RefreshCw, Search, Settings, ShoppingBag, Truck, Users, Wallet, X, CircleAlert
 } from 'lucide-react';
 import {
@@ -9,7 +9,7 @@ import {
   XAxis, YAxis
 } from 'recharts';
 import {
-  createOrder, getCustomers, getOrders, getProducts, login, logout, saveCustomer,
+  createOrder, getCustomers, getOrders, getProducts, logout, saveCustomer,
   saveProduct, subscribeOrders, updateOrder, getSession, getProfile, subscribeAuth,
   isSupabaseConfigured
 } from './data.js';
@@ -23,14 +23,16 @@ const todayStart = () => {const d=new Date();d.setHours(0,0,0,0);return d;};
 const configName = import.meta.env.VITE_DEPOT_NAME || 'Galon Air Minum Haradin';
 
 function App(){
-  const [page,setPage]=useState('dashboard');
+  const [page,setPage]=useState('store');
   const [orders,setOrders]=useState([]);
   const [products,setProducts]=useState([]);
   const [customers,setCustomers]=useState([]);
   const [loading,setLoading]=useState(true);
   const [session,setSession]=useState(null);
   const [profile,setProfile]=useState(null);
-  const [loginOpen,setLoginOpen]=useState(false);
+  const [adminPassOpen,setAdminPassOpen]=useState(false);
+  const [adminUnlocked,setAdminUnlocked]=useState(false);
+  const [theme,setTheme]=useState(()=>localStorage.getItem('depotku-theme')||'light');
   const [menuOpen,setMenuOpen]=useState(false);
   const [toast,setToast]=useState('');
   const [search,setSearch]=useState('');
@@ -39,16 +41,23 @@ function App(){
   const [productModal,setProductModal]=useState(false);
   const [selectedOrder,setSelectedOrder]=useState(null);
   const [refreshKey,setRefreshKey]=useState(0);
+  const isStaff=adminUnlocked||!!session?.user;
 
   async function refresh(){
     try{
-      const [o,p,c]=await Promise.all([getOrders(),getProducts(),getCustomers()]);
-      setOrders(o);setProducts(p);setCustomers(c);
+      const p=await getProducts();
+      setProducts(p);
+      if(isStaff&&(!isSupabaseConfigured||session?.user)){
+        const [o,c]=await Promise.all([getOrders(),getCustomers()]);
+        setOrders(o);setCustomers(c);
+      }else{
+        setOrders([]);setCustomers([]);
+      }
     }catch(e){notify(e.message||'Gagal memuat data');}
     finally{setLoading(false);}
   }
   function notify(message){setToast(message);setTimeout(()=>setToast(''),3200);}
-  useEffect(()=>{refresh();},[refreshKey]);
+  useEffect(()=>{refresh();},[refreshKey,isStaff]);
   useEffect(()=>{
     const off=subscribeOrders(()=>setRefreshKey(k=>k+1));
     return off;
@@ -66,15 +75,15 @@ function App(){
     });
     return ()=>{active=false;off();};
   },[]);
-  const isStaff=!!session?.user;
-  const nav=[
+  useEffect(()=>{localStorage.setItem('depotku-theme',theme);},[theme]);
+  const nav=isStaff?[
     {id:'dashboard',label:'Dashboard',icon:Home},
     {id:'store',label:'Toko Online',icon:Store},
     {id:'orders',label:'Pesanan Masuk',icon:ShoppingBag},
     {id:'products',label:'Produk & Stok',icon:Package},
     {id:'customers',label:'Pelanggan',icon:Users},
     {id:'history',label:'Riwayat Transaksi',icon:FileClock}
-  ];
+  ]:[{id:'store',label:'Katalog Produk',icon:Store}];
   const activeOrders=orders.filter(o=>!['Selesai','Dibatalkan'].includes(o.status));
   const todayOrders=orders.filter(o=>new Date(o.created_at)>=todayStart());
   const completedToday=todayOrders.filter(o=>o.status==='Selesai');
@@ -92,9 +101,9 @@ function App(){
     const q=search.toLowerCase();
     return `${o.order_code} ${o.customer_name} ${o.customer_phone}`.toLowerCase().includes(q);
   });
-  async function handleLogin(email,password){
-    try{await login(email,password);setLoginOpen(false);notify('Berhasil masuk.');}
-    catch(e){notify(e.message||'Login gagal');}
+  function handleAdminUnlock(password){
+    if(password==='Admin123'){setAdminUnlocked(true);setAdminPassOpen(false);setPage('dashboard');notify('Akses admin berhasil dibuka.');return true;}
+    notify('Password admin salah.');return false;
   }
   async function handleStatus(order,status){
     try{await updateOrder(order.id,{status});setRefreshKey(k=>k+1);notify(`Pesanan ${order.order_code} diperbarui.`);}
@@ -112,7 +121,7 @@ function App(){
     catch(e){notify(e.message||'Gagal menyimpan produk');}
   }
 
-  return <div className="app-shell">
+  return <div className="app-shell" data-theme={theme}>
     <aside className={`sidebar ${menuOpen?'sidebar-open':''}`}>
       <div className="brand"><div className="brand-mark"><Droplets size={23}/></div><div><b>DEPOTKU</b><small>Galon Air Minum Haradin</small></div><button className="icon-btn mobile-close" onClick={()=>setMenuOpen(false)}><X/></button></div>
       <div className="side-caption">MENU UTAMA</div>
@@ -126,11 +135,12 @@ function App(){
     <main className="main-area">
       <header className="topbar">
         <div className="topbar-left"><button className="icon-btn mobile-menu" onClick={()=>setMenuOpen(true)}><Menu/></button><div><div className="eyebrow">DEPOTKU MANAGEMENT SYSTEM</div><h1>{nav.find(n=>n.id===page)?.label||'Dashboard'}</h1></div></div>
-        <div className="top-actions"><div className="live-pill"><span/> {isSupabaseConfigured?'Live database':'Mode demo'}</div><button className="icon-btn" onClick={()=>setRefreshKey(k=>k+1)} title="Refresh"><RefreshCw size={18}/></button>{isStaff?<button className="user-chip" onClick={async()=>{await logout();setPage('dashboard');notify('Anda telah keluar.');}}><span className="avatar small">H</span><span>{profile?.full_name||'Admin'}</span><ChevronDown size={15}/></button>:<button className="btn btn-outline" onClick={()=>setLoginOpen(true)}>Login Admin</button>}</div>
+        <div className="top-actions"><button className="icon-btn theme-toggle" onClick={()=>setTheme(t=>t==='light'?'dark':'light')} title={theme==='light'?'Aktifkan mode malam':'Aktifkan mode siang'}>{theme==='light'?<Moon size={18}/>:<Sun size={18}/>}</button><div className="live-pill"><span/> {isSupabaseConfigured?'Live database':'Mode demo'}</div>{isStaff?<button className="user-chip" onClick={async()=>{setAdminUnlocked(false);if(session?.user)await logout();setPage('store');notify('Akses admin ditutup.');}}><span className="avatar small">A</span><span>Keluar Admin</span><ChevronDown size={15}/></button>:<button className="btn btn-outline" onClick={()=>setAdminPassOpen(true)}><Lock size={15}/> Akses Admin</button>}</div>
       </header>
       {!isSupabaseConfigured&&<div className="demo-banner"><CircleAlert size={17}/> <span><b>Mode demo aktif.</b> Data hanya tersimpan di browser ini. Hubungkan Supabase agar pelanggan dan admin berbagi database serta pesanan tampil real-time.</span></div>}
+      {isStaff&&isSupabaseConfigured&&!session?.user&&<div className="demo-banner"><CircleAlert size={17}/> <span><b>Akses tampilan admin terbuka.</b> Untuk menyimpan perubahan ke Supabase, admin juga perlu masuk dengan akun staf Supabase yang memiliki izin.</span></div>}
       <div className="page-content">
-        {page==='store'&&<StorefrontPage products={products.filter(p=>p.active!==false)} onCheckout={handleCreateOrder} notify={notify}/>}
+        {page==='store'&&<StorefrontPage products={products.filter(p=>p.active!==false)} isAdmin={isStaff} onAddProduct={()=>setProductModal(true)} onEditProduct={p=>setProductModal(p)}/>}
         {page==='dashboard'&&<Dashboard orders={orders} products={products} todayOrders={todayOrders} revenueToday={revenueToday} totalRevenue={totalRevenue} activeOrders={activeOrders} chartData={chartData} onNew={()=>setOrderModal(true)} onOrders={()=>setPage('orders')} onSelect={setSelectedOrder} loading={loading}/>}
         {page==='orders'&&<OrdersPage orders={visibleOrders} search={search} setSearch={setSearch} onNew={()=>setOrderModal(true)} onStatus={handleStatus} onSelect={setSelectedOrder}/>}
         {page==='products'&&<ProductsPage products={products} onNew={()=>setProductModal(true)} onEdit={p=>{setSelectedOrder(null);setProductModal(p);}}/>}
@@ -142,9 +152,9 @@ function App(){
     {orderModal&&<OrderModal products={products.filter(p=>p.active!==false)} onClose={()=>setOrderModal(false)} onSubmit={handleCreateOrder} staff={isStaff}/>}
     {productModal&&<ProductModal product={productModal===true?null:productModal} onClose={()=>setProductModal(false)} onSubmit={handleSaveProduct}/>}
     {selectedOrder&&<OrderDetail order={selectedOrder} onClose={()=>setSelectedOrder(null)} onStatus={handleStatus}/>}
-    {loginOpen&&<LoginModal onClose={()=>setLoginOpen(false)} onSubmit={handleLogin}/>}
+    {adminPassOpen&&<AdminPasswordModal onClose={()=>setAdminPassOpen(false)} onSubmit={handleAdminUnlock}/>}
     {toast&&<div className="toast"><Check size={17}/>{toast}</div>}
-    <button className="floating-order" onClick={()=>setOrderModal(true)}><Plus size={18}/> Buat Pesanan</button>
+    {isStaff&&<button className="floating-order" onClick={()=>setOrderModal(true)}><Plus size={18}/> Buat Pesanan</button>}
   </div>;
 }
 
@@ -180,7 +190,7 @@ function OrdersPage({orders,search,setSearch,onNew,onStatus,onSelect}){
 
 function ProductsPage({products,onNew,onEdit}){
   return <div className="stack-lg"><div className="page-intro"><div><h2>Produk & Stok</h2><p>Atur daftar produk, harga jual, dan ketersediaan.</p></div><button className="btn btn-primary" onClick={onNew}><Plus size={17}/> Tambah Produk</button></div>
-    <div className="products-grid">{products.map(p=><div className="product-card" key={p.id}><div className="product-art">{p.image_url?<img src={p.image_url} alt={p.name}/>:<div className="product-placeholder"><Droplets size={34}/><span>DEPOTKU</span></div>}<span className={p.active?'active-dot':'inactive-dot'}/></div><div className="product-card-body"><div className="product-name">{p.name}</div><p>{p.description||'Produk Galon Air Minum Haradin'}</p><div className="product-meta"><b>{money(p.price)} <small>/ {p.unit}</small></b><span className={Number(p.stock)<10?'stock-low':'stock-ok'}>{p.stock} stok</span></div><button className="btn btn-outline btn-block" onClick={()=>onEdit(p)}>Edit Produk</button></div></div>)}{!products.length&&<div className="empty-state"><Package size={32}/><b>Belum ada produk</b><p>Tambahkan produk pertama depot Anda.</p></div>}</div>
+    <div className="products-grid">{products.map(p=><div className="product-card" key={p.id}><div className="product-art">{p.image_url?<img src={p.image_url} alt={p.name}/>:<div className="product-placeholder"><Droplets size={34}/><span>DEPOTKU</span></div>}<span className={p.active?'active-dot':'inactive-dot'}/></div><div className="product-card-body"><div className="product-name">{p.name}</div><p>{p.category||'Air Minum'} · {p.description||'Produk Galon Air Minum Haradin'}</p><div className="product-meta"><b>{money(p.price)} <small>/ {p.unit}</small></b><span className={Number(p.stock)<10?'stock-low':'stock-ok'}>{p.stock} stok</span></div><button className="btn btn-outline btn-block" onClick={()=>onEdit(p)}>Edit Produk</button></div></div>)}{!products.length&&<div className="empty-state"><Package size={32}/><b>Belum ada produk</b><p>Tambahkan produk pertama depot Anda.</p></div>}</div>
   </div>;
 }
 
@@ -212,35 +222,30 @@ function OrderModal({products,onClose,onSubmit,staff}){
 }
 
 
-function StorefrontPage({products,onCheckout,notify}){
-  const [cart,setCart]=useState({}),[query,setQuery]=useState(''),[category,setCategory]=useState('Semua'),[checkout,setCheckout]=useState(false);
-  const [name,setName]=useState(''),[phone,setPhone]=useState(''),[address,setAddress]=useState(''),[notes,setNotes]=useState('');
-  const categories=['Semua',...new Set(products.map(p=>p.unit||'Produk'))];
-  const filtered=products.filter(p=>(category==='Semua'||p.unit===category)&&`${p.name} ${p.description||''}`.toLowerCase().includes(query.toLowerCase()));
-  const chosen=products.filter(p=>Number(cart[p.id]||0)>0);
-  const total=chosen.reduce((s,p)=>s+Number(p.price)*Number(cart[p.id]),0),count=chosen.reduce((s,p)=>s+Number(cart[p.id]),0);
-  const setQty=(id,n)=>setCart(v=>({...v,[id]:Math.max(0,Math.min(99,n))}));
-  async function submit(e){e.preventDefault();try{await onCheckout({customer_name:name,customer_phone:phone,customer_address:address,fulfillment:'delivery',notes,payment_method:'Belum dibayar',payment_status:'Belum Dibayar',source:'online',items:chosen.map(p=>({product_id:p.id,product_name:p.name,quantity:Number(cart[p.id]),unit:p.unit,price:Number(p.price)}))});setCart({});setCheckout(false);setName('');setPhone('');setAddress('');setNotes('');notify('Pesanan berhasil dikirim ke depot.');}catch(err){notify(err.message||'Pesanan gagal dikirim.');}}
+function StorefrontPage({products,isAdmin,onAddProduct,onEditProduct}){
+  const [query,setQuery]=useState(''),[category,setCategory]=useState('Semua');
+  const categories=['Semua','Air Minum','Makanan','Minuman','Aksesoris Galon','Lainnya'];
+  const normalized=p=>p.category||(p.unit==='galon'||p.unit==='botol'?'Air Minum':'Lainnya');
+  const filtered=products.filter(p=>(category==='Semua'||normalized(p)===category)&&`${p.name} ${p.description||''}`.toLowerCase().includes(query.toLowerCase()));
   return <div className="storefront">
-    <section className="store-hero"><div className="store-hero-copy"><span className="store-kicker">GALON AIR MINUM HARADIN</span><h2>Air minum berkualitas,<br/><em>langsung ke rumah.</em></h2><p>Pilih kebutuhan air minum Anda dengan mudah. Pesan sekarang, kami siapkan untuk Anda.</p><a href="#store-catalog" className="store-hero-cta">Mulai Belanja <ArrowUpRight size={17}/></a><div className="store-trust"><span><Check size={15}/> Produk pilihan</span><span><Truck size={15}/> Layanan antar</span></div></div><div className="store-hero-art"><div className="hero-water-orb"><Droplets size={88}/></div><div className="hero-float-card"><Package size={20}/><div><b>Segar setiap hari</b><small>Pesan praktis dari rumah</small></div></div></div></section>
-    <div className="store-section-head" id="store-catalog"><div><span className="eyebrow">KATALOG PRODUK</span><h2>Belanja kebutuhan air Anda</h2><p>Pilih produk dan masukkan ke keranjang.</p></div><button className="store-cart-button" onClick={()=>setCheckout(true)}><ShoppingCart size={18}/> Keranjang <b>{count}</b></button></div>
+    <section className="store-hero"><div className="store-hero-copy"><span className="store-kicker">GALON AIR MINUM HARADIN</span><h2>Semua kebutuhan,<br/><em>dalam satu tempat.</em></h2><p>Temukan air minum, makanan, dan produk pilihan lainnya. Lihat katalog kami untuk mengetahui produk dan harga yang tersedia.</p><a href="#store-catalog" className="store-hero-cta">Lihat Produk <ArrowUpRight size={17}/></a><div className="store-trust"><span><Check size={15}/> Produk pilihan</span><span><Store size={15}/> Katalog depot</span></div></div><div className="store-hero-art"><div className="hero-water-orb"><ShoppingBag size={82}/></div><div className="hero-float-card"><Package size={20}/><div><b>Produk pilihan</b><small>Air minum, makanan, dan lainnya</small></div></div></div></section>
+    <div className="store-section-head" id="store-catalog"><div><span className="eyebrow">KATALOG PRODUK</span><h2>Produk yang tersedia</h2><p>Pembeli dapat melihat katalog dan harga produk.</p></div>{isAdmin&&<button className="btn btn-primary" onClick={onAddProduct}><Plus size={16}/> Tambah Produk</button>}</div>
     <div className="store-toolbar"><div className="searchbox store-search"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Cari produk..."/></div><div className="category-pills">{categories.map(c=><button key={c} className={category===c?'selected':''} onClick={()=>setCategory(c)}>{c}</button>)}</div></div>
-    <div className="store-product-grid">{filtered.map(p=><article className="store-product-card" key={p.id}><div className="store-product-image">{p.image_url?<img src={p.image_url} alt={p.name}/>:<div className="product-placeholder"><Droplets size={42}/><span>DEPOTKU</span></div>}<span className="product-tag">{Number(p.stock)>0?'Tersedia':'Hubungi depot'}</span></div><div className="store-product-info"><small>{p.unit||'Produk depot'}</small><h3>{p.name}</h3><p>{p.description||'Produk pilihan Galon Air Minum Haradin.'}</p><div className="store-product-bottom"><b>{money(p.price)}</b><button disabled={Number(p.stock)<=0} onClick={()=>setQty(p.id,Number(cart[p.id]||0)+1)}><Plus size={16}/> Tambah</button></div></div></article>)}
-    {!filtered.length&&<div className="store-empty"><Package size={35}/><b>Produk belum tersedia</b><p>Silakan coba kata kunci atau kategori lainnya.</p></div>}</div>
-    {count>0&&<div className="cart-summary-bar"><div><small>{count} item dalam keranjang</small><b>{money(total)}</b></div><button className="btn btn-primary" onClick={()=>setCheckout(true)}>Lanjut Checkout <ArrowUpRight size={17}/></button></div>}
-    {checkout&&<Modal title="Checkout Pesanan" onClose={()=>setCheckout(false)}><form className="form-stack" onSubmit={submit}><div className="checkout-items">{chosen.map(p=><div className="checkout-line" key={p.id}><span>{p.name} × {cart[p.id]}</span><b>{money(Number(p.price)*Number(cart[p.id]))}</b></div>)}<div className="checkout-total"><span>Total produk</span><b>{money(total)}</b></div></div><Field label="Nama lengkap" required><input required value={name} onChange={e=>setName(e.target.value)} placeholder="Nama penerima"/></Field><Field label="Nomor WhatsApp" required><input required value={phone} onChange={e=>setPhone(e.target.value)} placeholder="08xxxxxxxxxx"/></Field><Field label="Alamat pengantaran" required><textarea required value={address} onChange={e=>setAddress(e.target.value)} rows="2" placeholder="Alamat lengkap"/></Field><Field label="Catatan"><textarea value={notes} onChange={e=>setNotes(e.target.value)} rows="2" placeholder="Patokan rumah atau catatan tambahan"/></Field><button className="btn btn-primary btn-block" disabled={!chosen.length}>Kirim Pesanan</button></form></Modal>}
+    <div className="store-product-grid">{filtered.map(p=><article className="store-product-card" key={p.id}><div className="store-product-image">{p.image_url?<img src={p.image_url} alt={p.name}/>:<div className="product-placeholder">{normalized(p)==='Makanan'?<ShoppingBag size={42}/>:<Droplets size={42}/>}<span>DEPOTKU</span></div>}<span className="product-tag">{normalized(p)}</span></div><div className="store-product-info"><small>{p.unit||'Produk'}</small><h3>{p.name}</h3><p>{p.description||'Produk pilihan Galon Air Minum Haradin.'}</p><div className="store-product-bottom"><b>{money(p.price)}</b>{isAdmin&&<button onClick={()=>onEditProduct(p)}><Settings size={15}/> Edit</button>}</div></div></article>)}
+    {!filtered.length&&<div className="store-empty"><Package size={35}/><b>Produk belum tersedia</b><p>Silakan pilih kategori lain atau coba kata kunci berbeda.</p></div>}</div>
+    {!isAdmin&&<div className="store-view-note"><Lock size={16}/> Mode pembeli: katalog hanya untuk dilihat. Password admin diperlukan untuk mengelola produk dan penjualan.</div>}
   </div>;
 }
 
 function ProductModal({product,onClose,onSubmit}){
-  const [name,setName]=useState(product?.name||''),[description,setDescription]=useState(product?.description||''),[unit,setUnit]=useState(product?.unit||'galon'),[price,setPrice]=useState(product?.price||''),[stock,setStock]=useState(product?.stock??0),[imageUrl,setImageUrl]=useState(product?.image_url||''),[imageFile,setImageFile]=useState(null),[active,setActive]=useState(product?.active??true),[busy,setBusy]=useState(false);
+  const [name,setName]=useState(product?.name||''),[description,setDescription]=useState(product?.description||''),[category,setCategory]=useState(product?.category||'Air Minum'),[unit,setUnit]=useState(product?.unit||'galon'),[price,setPrice]=useState(product?.price||''),[stock,setStock]=useState(product?.stock??0),[imageUrl,setImageUrl]=useState(product?.image_url||''),[imageFile,setImageFile]=useState(null),[active,setActive]=useState(product?.active??true),[busy,setBusy]=useState(false);
   function chooseImage(file){if(!file)return;if(!file.type.startsWith('image/')){alert('Pilih file gambar JPG, PNG, atau WEBP.');return;}if(file.size>5*1024*1024){alert('Ukuran foto maksimal 5 MB.');return;}const reader=new FileReader();reader.onload=()=>setImageUrl(reader.result);reader.readAsDataURL(file);setImageFile(file);}
-  async function submit(e){e.preventDefault();setBusy(true);try{await onSubmit({id:product?.id,name,description,unit,price:Number(price),stock:Number(stock),active,image_url:product?.image_url||null,image_file:imageFile?{file:imageFile,dataUrl:imageUrl}:null});}finally{setBusy(false);}}
+  async function submit(e){e.preventDefault();setBusy(true);try{await onSubmit({id:product?.id,name,description,category,unit,price:Number(price),stock:Number(stock),active,image_url:product?.image_url||null,image_file:imageFile?{file:imageFile,dataUrl:imageUrl}:null});}finally{setBusy(false);}}
   return <Modal title={product?'Edit Produk':'Tambah Produk Baru'} onClose={onClose}><form onSubmit={submit} className="form-stack">
     <Field label="Foto produk"><label className="image-upload-box">{imageUrl?<img src={imageUrl} alt="Pratinjau produk"/>:<div className="image-upload-empty"><ImagePlus size={28}/><b>Unggah foto produk</b><small>JPG, PNG, WEBP · Maks. 5 MB</small></div>}<input type="file" accept="image/*" onChange={e=>chooseImage(e.target.files?.[0])}/><span className="image-change">Pilih Foto</span></label></Field>
     <Field label="Nama produk" required><input value={name} onChange={e=>setName(e.target.value)} required placeholder="Contoh: Air Isi Ulang"/></Field>
     <Field label="Deskripsi produk"><textarea value={description} onChange={e=>setDescription(e.target.value)} rows="2" placeholder="Deskripsi produk..."/></Field>
-    <div className="form-grid"><Field label="Kategori / satuan"><select value={unit} onChange={e=>setUnit(e.target.value)}><option>galon</option><option>botol</option><option>pcs</option><option>paket</option><option>dus</option></select></Field><Field label="Harga jual (Rp)" required><input type="number" min="0" value={price} onChange={e=>setPrice(e.target.value)} required placeholder="35000"/></Field></div>
+    <div className="form-grid"><Field label="Kategori produk"><select value={category} onChange={e=>setCategory(e.target.value)}><option>Air Minum</option><option>Makanan</option><option>Minuman</option><option>Aksesoris Galon</option><option>Lainnya</option></select></Field><Field label="Satuan"><select value={unit} onChange={e=>setUnit(e.target.value)}><option>galon</option><option>botol</option><option>pcs</option><option>paket</option><option>dus</option><option>bungkus</option><option>porsi</option><option>kg</option><option>liter</option><option>cup</option></select></Field><Field label="Harga jual (Rp)" required><input type="number" min="0" value={price} onChange={e=>setPrice(e.target.value)} required placeholder="35000"/></Field></div>
     <div className="form-grid"><Field label="Stok tersedia"><input type="number" min="0" value={stock} onChange={e=>setStock(e.target.value)}/></Field><Field label="Status produk"><select value={active?'active':'inactive'} onChange={e=>setActive(e.target.value==='active')}><option value="active">Tampilkan di toko</option><option value="inactive">Sembunyikan</option></select></Field></div>
     <button className="btn btn-primary btn-block" disabled={busy}>{busy?'Menyimpan...':'Simpan Produk'}</button>
   </form></Modal>;
@@ -250,11 +255,12 @@ function OrderDetail({order,onClose,onStatus}){
   const [status,setStatus]=useState(order.status);
   return <Modal title="Detail Pesanan" onClose={onClose}><div className="detail-code"><div><span>KODE PESANAN</span><b>{order.order_code}</b></div><span className={statusClass(order.status)}>{order.status}</span></div><div className="detail-customer"><b>{order.customer_name}</b><span>{order.customer_phone}</span><span>{order.customer_address||'Alamat tidak dicantumkan'}</span><small>{dateLabel(order.created_at)} · {timeLabel(order.created_at)}</small></div><div className="detail-items">{(order.items||[]).map((i,idx)=><div key={idx}><span>{i.product_name} × {i.quantity} {i.unit}</span><b>{money(i.line_total)}</b></div>)}</div><div className="total-box"><span>Total</span><b>{money(order.total)}</b></div><div className="detail-meta"><span>Metode: {order.fulfillment==='delivery'?'Diantar':'Ambil sendiri'}</span><span>Pembayaran: {order.payment_method||'Belum dibayar'}</span><span>Catatan: {order.notes||'-'}</span></div><Field label="Perbarui status"><select value={status} onChange={e=>setStatus(e.target.value)}>{statuses.map(s=><option key={s}>{s}</option>)}</select></Field><button className="btn btn-primary btn-block" onClick={()=>{onStatus(order,status);onClose();}}>Simpan Status</button></Modal>;
 }
-function LoginModal({onClose,onSubmit}){
-  const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[busy,setBusy]=useState(false);
-  async function submit(e){e.preventDefault();setBusy(true);await onSubmit(email,password);setBusy(false);}
-  return <Modal title="Login Admin / Kasir" onClose={onClose}><form onSubmit={submit} className="form-stack"><p className="muted-copy">Masuk menggunakan akun yang telah dibuat di Supabase Authentication.</p><Field label="Email"><input type="email" value={email} onChange={e=>setEmail(e.target.value)} required placeholder="admin@depot.com"/></Field><Field label="Password"><input type="password" value={password} onChange={e=>setPassword(e.target.value)} required placeholder="Password"/></Field><button className="btn btn-primary btn-block" disabled={busy}>{busy?'Memproses...':'Masuk'}</button></form></Modal>;
+function AdminPasswordModal({onClose,onSubmit}){
+  const [password,setPassword]=useState(''),[show,setShow]=useState(false),[error,setError]=useState(false);
+  function submit(e){e.preventDefault();const ok=onSubmit(password);setError(!ok);if(ok)setPassword('');}
+  return <Modal title="Akses Khusus Admin" onClose={onClose}><form onSubmit={submit} className="form-stack"><div className="admin-lock-intro"><div className="admin-lock-icon"><Lock size={23}/></div><b>Masuk ke panel pengelolaan</b><p>Masukkan password admin untuk menambah produk, mengubah harga, dan mengelola penjualan.</p></div><Field label="Password Admin"><div className="password-field"><input type={show?'text':'password'} value={password} onChange={e=>{setPassword(e.target.value);setError(false);}} autoFocus required placeholder="Masukkan password admin"/><button type="button" onClick={()=>setShow(v=>!v)}>{show?'Sembunyikan':'Lihat'}</button></div></Field>{error&&<div className="password-error">Password tidak sesuai. Silakan coba kembali.</div>}<button className="btn btn-primary btn-block"><Lock size={15}/> Buka Panel Admin</button></form></Modal>;
 }
+
 function Field({label,required,children}){return <label className="field"><span className="field-label">{label}{required&&<i>*</i>}</span>{children}</label>}
 function Modal({title,onClose,children}){return <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}><div className="modal"><div className="modal-head"><h3>{title}</h3><button className="icon-btn" onClick={onClose}><X size={19}/></button></div>{children}</div></div>}
 export default App;

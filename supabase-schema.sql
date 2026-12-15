@@ -1,4 +1,4 @@
--- DEPOT HABIBI - Supabase schema
+-- DEPOTKU - Galon Air Minum Haradin - Supabase schema
 -- Run this entire file in Supabase SQL Editor.
 create extension if not exists pgcrypto;
 
@@ -13,6 +13,7 @@ create table if not exists public.products (
   id uuid primary key default gen_random_uuid(),
   name text not null,
   description text,
+  category text not null default 'Air Minum',
   unit text not null default 'galon',
   price numeric(14,2) not null default 0 check (price >= 0),
   stock integer not null default 0,
@@ -23,6 +24,7 @@ create table if not exists public.products (
 );
 
 alter table public.products add column if not exists image_url text;
+alter table public.products add column if not exists category text not null default 'Air Minum';
 
 create table if not exists public.customers (
   id uuid primary key default gen_random_uuid(),
@@ -146,8 +148,8 @@ when undefined_object then null;
 end $$;
 
 -- Starter catalog. Adjust names and prices from the admin panel.
-insert into public.products (name, description, unit, price, stock, active)
-select 'Air Isi Ulang', 'Air minum isi ulang per galon', 'galon', 6000, 100, true
+insert into public.products (name, description, category, unit, price, stock, active)
+select 'Air Isi Ulang', 'Air minum isi ulang per galon', 'Air Minum', 'galon', 7000, 100, true
 where not exists (select 1 from public.products);
 
 

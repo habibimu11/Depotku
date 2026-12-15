@@ -53,3 +53,26 @@
 .checkout-line b{color:#304b60}.checkout-total{border-top:1px solid #dfeaf1;margin-top:6px;padding-top:12px;font-weight:800;color:#29465c}.checkout-total b{font-size:16px;color:#087bb6}
 @media(max-width:900px){.store-product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.store-hero{padding:30px;grid-template-columns:1.2fr .8fr}.store-hero-art{transform:scale(.85)}}
 @media(max-width:620px){.store-hero{padding:25px 21px;grid-template-columns:1fr;min-height:unset}.store-hero-art{height:150px;margin-top:12px}.hero-water-orb{width:140px;height:140px}.hero-water-orb svg{width:62px}.hero-float-card{right:0;bottom:0}.store-section-head{align-items:flex-start}.store-section-head h2{font-size:19px}.store-product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.store-product-image{height:130px}.store-product-info{padding:10px}.store-product-info h3{font-size:12px}.store-product-info p{font-size:10px;height:30px}.store-product-bottom{align-items:flex-start;flex-direction:column}.store-product-bottom>b{font-size:13px}.store-product-bottom button{width:100%;justify-content:center}.store-toolbar{align-items:stretch}.store-search{max-width:none;width:100%}.category-pills{overflow:auto;flex-wrap:nowrap;padding-bottom:3px}.category-pills button{white-space:nowrap}.cart-summary-bar{bottom:8px}.store-trust{gap:12px;font-size:10px}}
+
+
+/* Day / night appearance */
+.app-shell[data-theme="dark"]{--ink:#e7edf5;--muted:#9aa9ba;--line:#29394b;--panel:#172536;background:#0d1724;color:#e7edf5}
+.app-shell[data-theme="dark"] .sidebar,.app-shell[data-theme="dark"] .topbar,.app-shell[data-theme="dark"] .panel,.app-shell[data-theme="dark"] .stat-card,.app-shell[data-theme="dark"] .product-card,.app-shell[data-theme="dark"] .store-product-card,.app-shell[data-theme="dark"] .modal,.app-shell[data-theme="dark"] .help-card,.app-shell[data-theme="dark"] .profile-mini,.app-shell[data-theme="dark"] .store-cart-button,.app-shell[data-theme="dark"] .category-pills button,.app-shell[data-theme="dark"] .searchbox,.app-shell[data-theme="dark"] .cart-summary-bar,.app-shell[data-theme="dark"] .checkout-items{background:#172536!important;color:#e7edf5;border-color:#2b3d50!important}
+.app-shell[data-theme="dark"] .main-area,.app-shell[data-theme="dark"] .page-content{background:#0d1724;color:#e7edf5}
+.app-shell[data-theme="dark"] .nav-link{color:#aab8c8}.app-shell[data-theme="dark"] .nav-link.active{background:#123b5a;color:#8bd2ff}
+.app-shell[data-theme="dark"] .brand small,.app-shell[data-theme="dark"] .side-caption,.app-shell[data-theme="dark"] .eyebrow,.app-shell[data-theme="dark"] .muted-copy,.app-shell[data-theme="dark"] .store-section-head p,.app-shell[data-theme="dark"] .store-product-info p,.app-shell[data-theme="dark"] .store-product-info>small,.app-shell[data-theme="dark"] .field-label,.app-shell[data-theme="dark"] .stock-info small{color:#9aabbd}
+.app-shell[data-theme="dark"] .store-product-info h3,.app-shell[data-theme="dark"] .store-section-head h2,.app-shell[data-theme="dark"] .page-intro h2,.app-shell[data-theme="dark"] .panel h3,.app-shell[data-theme="dark"] .welcome-row h2{color:#edf4fb}
+.app-shell[data-theme="dark"] input,.app-shell[data-theme="dark"] textarea,.app-shell[data-theme="dark"] select{background:#0f1c2b!important;color:#e7edf5!important;border-color:#34485d!important}
+.app-shell[data-theme="dark"] table{color:#dce7f2}.app-shell[data-theme="dark"] th{color:#9eb0c2;border-color:#2b3d50}.app-shell[data-theme="dark"] td{border-color:#26394c}
+.app-shell[data-theme="dark"] .store-view-note{background:#142b40;color:#b9d9ee;border-color:#294963}
+.app-shell[data-theme="dark"] .product-art,.app-shell[data-theme="dark"] .store-product-image{background:#20364b}
+.app-shell[data-theme="dark"] .modal-backdrop{background:#020914bd}.app-shell[data-theme="dark"] .image-upload-box{background:#102235;border-color:#38536a}.app-shell[data-theme="dark"] .image-change{background:#20384e;color:#eaf4fb}
+.app-shell[data-theme="dark"] .store-cart-button b{background:#124365;color:#9bdcff}.app-shell[data-theme="dark"] .category-pills button.selected{background:#0879d8!important;color:#fff}
+.app-shell[data-theme="dark"] .admin-lock-intro p{color:#aab9c8}
+.theme-toggle{display:grid;place-items:center}
+.admin-lock-intro{text-align:center;padding:8px 8px 13px}.admin-lock-icon{width:54px;height:54px;margin:0 auto 12px;border-radius:17px;background:#e8f4ff;color:#0879d8;display:grid;place-items:center}
+.admin-lock-intro b{display:block;color:var(--ink);font-size:15px}.admin-lock-intro p{max-width:340px;margin:7px auto 0;color:#7c8b9c;font-size:12px;line-height:1.6}
+.password-field{display:flex;gap:8px}.password-field input{flex:1;min-width:0}.password-field button{border:1px solid var(--line);border-radius:9px;padding:0 12px;background:#f5f8fb;color:#456176;font-size:11px;font-weight:700}
+.password-error{font-size:12px;color:#d54848;background:#fff0f0;border-radius:8px;padding:9px 11px}
+.store-view-note{display:flex;align-items:center;gap:10px;padding:13px 16px;border:1px solid #d8eaf6;background:#f1f8fd;color:#56758a;border-radius:12px;font-size:12px}
+@media(max-width:620px){.store-view-note{align-items:flex-start;line-height:1.5}.top-actions{gap:5px}.top-actions .live-pill{display:none}}
