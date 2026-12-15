@@ -1,36 +1,25 @@
 import { supabase, isSupabaseConfigured } from './supabase.js';
 
-const demoKey = 'depotku-haradin-demo-v1';
+const demoKey = 'depot-habibi-demo-v1';
 const seed = {
   products: [
-    { id:'p1', name:'Air Isi Ulang', description:'Air minum isi ulang per galon', category:'Air Minum', unit:'galon', price:7000, stock:100, active:true },
-    { id:'p4', name:'Galon Baru', description:'Galon baru siap pakai', category:'Aksesoris Galon', unit:'pcs', price:35000, stock:20, active:true },
-    { id:'p2', name:'Air Mineral Botol 600 ml', description:'Botol 600 ml', category:'Air Minum', unit:'botol', price:3000, stock:48, active:true },
-    { id:'p3', name:'Tutup Galon', description:'Tutup galon sekali pakai', category:'Aksesoris Galon', unit:'pcs', price:500, stock:200, active:true },
-    { id:'p5', name:'Keripik Singkong', description:'Camilan renyah untuk teman santai', category:'Makanan', unit:'bungkus', price:10000, stock:25, active:true },
-    { id:'p6', name:'Roti Cokelat', description:'Roti isi cokelat', category:'Makanan', unit:'pcs', price:8000, stock:18, active:true }
+    { id:'p1', name:'Air Isi Ulang', description:'Air minum isi ulang', unit:'galon', price:6000, stock:100, active:true },
+    { id:'p2', name:'Air Mineral Botol 600 ml', description:'Botol 600 ml', unit:'botol', price:3000, stock:48, active:true },
+    { id:'p3', name:'Tutup Galon', description:'Tutup galon sekali pakai', unit:'pcs', price:500, stock:200, active:true }
   ],
   orders: [
-    { id:'o1', order_code:'DK-DEMO-001', customer_name:'Budi Santoso', customer_phone:'081234567890', customer_address:'Jl. Melati', fulfillment:'delivery', notes:'Antar sore', status:'Selesai', payment_method:'Tunai', payment_status:'Lunas', source:'admin', subtotal:14000, total:14000, created_at:new Date(Date.now()-86400000).toISOString(), items:[{product_name:'Air Isi Ulang',quantity:2,unit:'galon',price:7000,line_total:14000}] },
-    { id:'o2', order_code:'DK-DEMO-002', customer_name:'Siti Aminah', customer_phone:'081298765432', customer_address:'Komplek Mawar', fulfillment:'pickup', notes:'', status:'Baru', payment_method:'Belum dibayar', payment_status:'Belum Dibayar', source:'online', subtotal:7000, total:7000, created_at:new Date().toISOString(), items:[{product_name:'Air Isi Ulang',quantity:1,unit:'galon',price:7000,line_total:7000}] }
+    { id:'o1', order_code:'DH-DEMO-001', customer_name:'Budi Santoso', customer_phone:'081234567890', customer_address:'Jl. Melati', fulfillment:'delivery', notes:'Antar sore', status:'Selesai', payment_method:'Tunai', payment_status:'Lunas', source:'admin', subtotal:12000, total:12000, created_at:new Date(Date.now()-86400000).toISOString(), items:[{product_name:'Air Isi Ulang',quantity:2,unit:'galon',price:6000,line_total:12000}] },
+    { id:'o2', order_code:'DH-DEMO-002', customer_name:'Siti Aminah', customer_phone:'081298765432', customer_address:'Komplek Mawar', fulfillment:'pickup', notes:'', status:'Baru', payment_method:'Belum dibayar', payment_status:'Belum Dibayar', source:'online', subtotal:6000, total:6000, created_at:new Date().toISOString(), items:[{product_name:'Air Isi Ulang',quantity:1,unit:'galon',price:6000,line_total:6000}] }
   ]
 };
 function loadDemo() {
-  try {
-    const raw=localStorage.getItem(demoKey);
-    if(!raw) return structuredClone(seed);
-    const saved=JSON.parse(raw);
-    saved.products=(saved.products||[]).map(p=>({...p,category:p.category||(p.unit==='galon'||p.unit==='botol'?'Air Minum':'Aksesoris Galon')}));
-    for(const starter of seed.products.filter(p=>p.category==='Makanan')){
-      if(!saved.products.some(p=>p.id===starter.id)) saved.products.push(starter);
-    }
-    return saved;
-  } catch { return structuredClone(seed); }
+  try { const raw = localStorage.getItem(demoKey); return raw ? JSON.parse(raw) : structuredClone(seed); }
+  catch { return structuredClone(seed); }
 }
 let demo = loadDemo();
 function saveDemo(){ localStorage.setItem(demoKey, JSON.stringify(demo)); }
 const sortOrders = a => [...a].sort((x,y)=>new Date(y.created_at)-new Date(x.created_at));
-const makeCode = () => `DK-${new Date().toISOString().slice(2,10).replaceAll('-','')}-${Math.random().toString(36).slice(2,6).toUpperCase()}`;
+const makeCode = () => `DH-${new Date().toISOString().slice(2,10).replaceAll('-','')}-${Math.random().toString(36).slice(2,6).toUpperCase()}`;
 
 export async function getProducts(){
   if(!isSupabaseConfigured) return demo.products;
@@ -38,22 +27,12 @@ export async function getProducts(){
   if(error) throw error; return data||[];
 }
 export async function saveProduct(product){
-  let imageUrl=product.image_url||null;
   if(!isSupabaseConfigured){
-    if(product.image_file?.dataUrl) imageUrl=product.image_file.dataUrl;
-    const saved={...product,image_url:imageUrl}; delete saved.image_file;
-    if(product.id) demo.products=demo.products.map(p=>p.id===product.id?{...p,...saved}:p);
-    else demo.products.push({...saved,id:crypto.randomUUID()});
+    if(product.id) demo.products=demo.products.map(p=>p.id===product.id?{...p,...product}:p);
+    else demo.products.push({...product,id:crypto.randomUUID()});
     saveDemo(); return;
   }
-  if(product.image_file?.file){
-    const file=product.image_file.file;
-    const safeName=`${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,'-')}`;
-    const {error:uploadError}=await supabase.storage.from('product-images').upload(safeName,file,{upsert:true,contentType:file.type});
-    if(uploadError) throw uploadError;
-    imageUrl=supabase.storage.from('product-images').getPublicUrl(safeName).data.publicUrl;
-  }
-  const payload={name:product.name,description:product.description,category:product.category||'Lainnya',unit:product.unit,price:Number(product.price),stock:Number(product.stock),active:product.active??true,image_url:imageUrl};
+  const payload={name:product.name,description:product.description,unit:product.unit,price:Number(product.price),stock:Number(product.stock),active:product.active??true};
   const q=product.id?supabase.from('products').update(payload).eq('id',product.id):supabase.from('products').insert(payload);
   const {error}=await q; if(error) throw error;
 }

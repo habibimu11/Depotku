@@ -1,4 +1,4 @@
--- DEPOTKU - Galon Air Minum Haradin - Supabase schema
+-- DEPOT HABIBI - Supabase schema
 -- Run this entire file in Supabase SQL Editor.
 create extension if not exists pgcrypto;
 
@@ -13,18 +13,13 @@ create table if not exists public.products (
   id uuid primary key default gen_random_uuid(),
   name text not null,
   description text,
-  category text not null default 'Air Minum',
   unit text not null default 'galon',
   price numeric(14,2) not null default 0 check (price >= 0),
   stock integer not null default 0,
-  image_url text,
   active boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-
-alter table public.products add column if not exists image_url text;
-alter table public.products add column if not exists category text not null default 'Air Minum';
 
 create table if not exists public.customers (
   id uuid primary key default gen_random_uuid(),
@@ -148,8 +143,8 @@ when undefined_object then null;
 end $$;
 
 -- Starter catalog. Adjust names and prices from the admin panel.
-insert into public.products (name, description, category, unit, price, stock, active)
-select 'Air Isi Ulang', 'Air minum isi ulang per galon', 'Air Minum', 'galon', 7000, 100, true
+insert into public.products (name, description, unit, price, stock, active)
+select 'Air Isi Ulang', 'Air minum isi ulang per galon', 'galon', 6000, 100, true
 where not exists (select 1 from public.products);
 
 
@@ -215,37 +210,3 @@ $$;
 
 revoke all on function public.create_public_order(jsonb,jsonb) from public;
 grant execute on function public.create_public_order(jsonb,jsonb) to anon, authenticated;
-
-
--- Public catalog images; only authenticated depot staff can upload or modify files.
-insert into storage.buckets (id, name, public)
-values ('product-images', 'product-images', true)
-on conflict (id) do update set public = true;
-
-drop policy if exists "Public can view product images" on storage.objects;
-create policy "Public can view product images" on storage.objects
-for select using (bucket_id = 'product-images');
-
-drop policy if exists "Staff upload product images" on storage.objects;
-create policy "Staff upload product images" on storage.objects
-for insert to authenticated
-with check (bucket_id = 'product-images' and exists (
-  select 1 from public.profiles p where p.id = auth.uid() and p.role in ('admin','cashier')
-));
-
-drop policy if exists "Staff update product images" on storage.objects;
-create policy "Staff update product images" on storage.objects
-for update to authenticated
-using (bucket_id = 'product-images' and exists (
-  select 1 from public.profiles p where p.id = auth.uid() and p.role in ('admin','cashier')
-))
-with check (bucket_id = 'product-images' and exists (
-  select 1 from public.profiles p where p.id = auth.uid() and p.role in ('admin','cashier')
-));
-
-drop policy if exists "Staff delete product images" on storage.objects;
-create policy "Staff delete product images" on storage.objects
-for delete to authenticated
-using (bucket_id = 'product-images' and exists (
-  select 1 from public.profiles p where p.id = auth.uid() and p.role in ('admin','cashier')
-));

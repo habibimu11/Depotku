@@ -1,0 +1,25 @@
+{
+  "id": "/",
+  "name": "Depot Habibi",
+  "short_name": "Depot Habibi",
+  "description": "Pemesanan air minum isi ulang dan manajemen Depot Habibi.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#075fb8",
+  "theme_color": "#075fb8",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
