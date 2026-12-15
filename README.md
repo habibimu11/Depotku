@@ -1,4 +1,4 @@
-# Depot Habibi
+# DepotKu - Galon Air Minum Haradin
 
 Aplikasi web responsif untuk depot air minum isi ulang. Mendukung pesanan pelanggan melalui halaman pemesanan dan input pesanan oleh admin/kasir, dashboard penjualan, status pesanan real-time, katalog produk, pelanggan, stok sederhana, dan riwayat transaksi.
 
@@ -39,7 +39,7 @@ Buat repository baru, ekstrak ZIP ini, lalu upload seluruh isi folder (bukan fol
 ```bash
 git init
 git add .
-git commit -m "Initial Depot Habibi app"
+git commit -m "Initial DepotKu - Galon Air Minum Haradin app"
 git branch -M main
 git remote add origin https://github.com/USERNAME/depot-habibi.git
 git push -u origin main
@@ -74,9 +74,35 @@ git push -u origin main
 Semua file aplikasi sengaja diletakkan langsung pada root repository agar mudah diunggah dan tidak perlu masuk ke folder `src`, `lib`, atau `supabase`.
 
 
-## Logo aplikasi dan instalasi Android
-- Logo Depot Habibi tersedia di `public/icons/depot-habibi-logo.png`.
-- Logo tampil pada bagian identitas/sidebar aplikasi dan menjadi ikon browser.
-- Manifest PWA dan service worker sudah disertakan agar aplikasi dapat dipasang dari browser Android setelah website di-deploy melalui HTTPS.
-- Setelah deploy, buka website menggunakan Chrome Android, pilih menu **⋮ → Install app** atau **Tambahkan ke layar utama** (nama menu dapat berbeda).
-- Paket ini adalah aplikasi web/PWA, bukan APK native. Untuk file APK, proyek perlu dibungkus dan dibangun terpisah menggunakan Android Studio/Capacitor.
+## Toko online dan foto produk
+- Menu **Toko Online** menyediakan katalog foto, pencarian, filter kategori, keranjang, dan checkout pelanggan.
+- Admin mengunggah foto JPG/PNG/WEBP maksimal 5 MB dari menu **Produk & Stok**.
+- Dengan Supabase, foto disimpan pada Storage bucket `product-images`. Jalankan file `supabase-schema.sql` pada SQL Editor.
+- Mode demo menyimpan foto di browser yang sama dan tidak menyinkronkan data ke perangkat lain.
+
+## Harga awal
+- Air isi ulang: Rp7.000 per galon.
+- Galon baru: Rp35.000 (tersedia sebagai produk demo).
+
+
+## Mode pembeli dan admin
+- Saat aplikasi dibuka, pengunjung langsung melihat katalog produk saja.
+- Pengunjung tidak melihat dashboard, data pelanggan, transaksi, tombol input pesanan, atau tombol tambah/edit produk.
+- Tombol **Akses Admin** meminta password `Admin123`. Setelah benar, menu pengelolaan depot dibuka.
+- Tombol ikon bulan/matahari di bagian atas mengganti mode siang dan malam. Pilihan tema tersimpan di browser.
+- Kategori produk: Air Minum, Makanan, Minuman, Aksesoris Galon, dan Lainnya.
+
+**Catatan keamanan:** password `Admin123` pada versi ini adalah kunci tampilan di sisi browser (front-end), bukan autentikasi server yang aman; orang yang memahami kode aplikasi dapat melewatinya. Jangan gunakan sebagai satu-satunya pengamanan untuk data dan transaksi produksi. Untuk penggunaan online, aktifkan Supabase Authentication + Row Level Security dan batasi perubahan data di server. Password ini membuka antarmuka admin, tetapi bukan pengganti login Supabase untuk operasi tulis database. Upload foto di Supabase Storage juga tetap memerlukan sesi akun staf yang sah.
+
+
+## 5. Pengaturan pembayaran QRIS
+- Admin membuka menu **Pembayaran QRIS**.
+- Isi nama merchant/keterangan, unggah foto kode QRIS JPG/PNG/WEBP (maks. 5 MB), lalu aktifkan **Tampilkan QRIS ke pelanggan**.
+- QRIS yang aktif tampil pada halaman katalog pelanggan. Admin dapat mengganti foto kapan saja dari menu yang sama.
+- Jalankan ulang seluruh `supabase-schema.sql` pada SQL Editor Supabase agar tabel `store_settings`, bucket `qris-images`, dan kebijakan akses QRIS dibuat.
+- Untuk mode demo tanpa Supabase, pengaturan disimpan lokal pada browser/perangkat yang digunakan dan tidak tersinkron ke perangkat lain.
+
+## 6. Logo aplikasi
+Logo DepotKu tersedia di `public/depotku-logo.png` dan digunakan pada identitas sidebar serta favicon browser.
+
+**Catatan keamanan dan operasional:** QRIS pada aplikasi hanya menampilkan foto kode yang diunggah admin; aplikasi tidak memverifikasi pembayaran secara otomatis. Admin harus mencocokkan pembayaran melalui aplikasi/akun merchant. Untuk upload QRIS ke Supabase, admin harus login menggunakan akun Supabase staf yang memiliki role `admin` atau `cashier`; password tampilan admin di frontend bukan autentikasi server.
