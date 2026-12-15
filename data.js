@@ -1,9 +1,10 @@
-import { supabase, isSupabaseConfigured } from './supabase';
+import { supabase, isSupabaseConfigured } from './supabase.js';
 
 const demoKey = 'depotku-haradin-demo-v1';
 const seed = {
   products: [
-    { id:'p1', name:'Air Isi Ulang', description:'Air minum isi ulang', unit:'galon', price:7000, stock:100, active:true },
+    { id:'p1', name:'Air Isi Ulang', description:'Air minum isi ulang per galon', unit:'galon', price:7000, stock:100, active:true },
+    { id:'p4', name:'Galon Baru', description:'Galon baru siap pakai', unit:'pcs', price:35000, stock:20, active:true },
     { id:'p2', name:'Air Mineral Botol 600 ml', description:'Botol 600 ml', unit:'botol', price:3000, stock:48, active:true },
     { id:'p3', name:'Tutup Galon', description:'Tutup galon sekali pakai', unit:'pcs', price:500, stock:200, active:true }
   ],
@@ -27,22 +28,20 @@ export async function getProducts(){
   if(error) throw error; return data||[];
 }
 export async function saveProduct(product){
-  let imageUrl = product.image_url || null;
+  let imageUrl=product.image_url||null;
   if(!isSupabaseConfigured){
-    if(product.image_file && product.image_file.dataUrl) imageUrl = product.image_file.dataUrl;
-    const saved = {...product, image_url:imageUrl};
-    delete saved.image_file;
+    if(product.image_file?.dataUrl) imageUrl=product.image_file.dataUrl;
+    const saved={...product,image_url:imageUrl}; delete saved.image_file;
     if(product.id) demo.products=demo.products.map(p=>p.id===product.id?{...p,...saved}:p);
     else demo.products.push({...saved,id:crypto.randomUUID()});
     saveDemo(); return;
   }
-  if(product.image_file && product.image_file.file){
-    const file = product.image_file.file;
-    const safeName = `${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,'-')}`;
+  if(product.image_file?.file){
+    const file=product.image_file.file;
+    const safeName=`${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,'-')}`;
     const {error:uploadError}=await supabase.storage.from('product-images').upload(safeName,file,{upsert:true,contentType:file.type});
     if(uploadError) throw uploadError;
-    const {data:publicData}=supabase.storage.from('product-images').getPublicUrl(safeName);
-    imageUrl=publicData.publicUrl;
+    imageUrl=supabase.storage.from('product-images').getPublicUrl(safeName).data.publicUrl;
   }
   const payload={name:product.name,description:product.description,unit:product.unit,price:Number(product.price),stock:Number(product.stock),active:product.active??true,image_url:imageUrl};
   const q=product.id?supabase.from('products').update(payload).eq('id',product.id):supabase.from('products').insert(payload);
